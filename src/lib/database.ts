@@ -132,3 +132,36 @@ export async function obtenerConversaciones(userId: string, limite = 50): Promis
   if (error) return []
   return (data || []).reverse()
 }
+// ═══════════════════════════════════════════════════════════
+// IDIOMA
+// ═══════════════════════════════════════════════════════════
+
+export async function actualizarIdioma(userId: string, idioma: string): Promise<void> {
+  await supabase
+    .from('perfiles')
+    .update({ idioma })
+    .eq('id', userId)
+}
+
+// ═══════════════════════════════════════════════════════════
+// BORRAR HISTORIAL
+// ═══════════════════════════════════════════════════════════
+
+export async function borrarHistorial(userId: string): Promise<boolean> {
+  const { error: errorDeseos } = await supabase
+    .from('deseos')
+    .delete()
+    .eq('user_id', userId)
+
+  const { error: errorConversaciones } = await supabase
+    .from('conversaciones')
+    .delete()
+    .eq('user_id', userId)
+
+  if (errorDeseos || errorConversaciones) {
+    console.error('Error borrando historial:', errorDeseos || errorConversaciones)
+    return false
+  }
+
+  return true
+}

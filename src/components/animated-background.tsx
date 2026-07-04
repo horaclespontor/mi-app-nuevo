@@ -1,72 +1,159 @@
 ﻿'use client'
 
-import React from 'react'
+import { useEffect, useRef } from 'react'
 
-interface Particula {
-  id: number
-  left: number
-  top: number
+interface Star {
+  x: number
+  y: number
   size: number
-  duration: number
-  delay: number
+  speed: number
   opacity: number
+  color: string
+  twinkleSpeed: number
+  twinkleOffset: number
 }
 
 export function AnimatedBackground() {
-  const particulas: Particula[] = [
-    { id: 0, left: 15, top: 20, size: 2, duration: 12, delay: 0, opacity: 0.3 },
-    { id: 1, left: 85, top: 30, size: 3, duration: 15, delay: 2, opacity: 0.4 },
-    { id: 2, left: 45, top: 70, size: 1.5, duration: 10, delay: 1, opacity: 0.2 },
-    { id: 3, left: 70, top: 15, size: 2.5, duration: 18, delay: 3, opacity: 0.5 },
-    { id: 4, left: 25, top: 85, size: 2, duration: 14, delay: 0.5, opacity: 0.3 },
-    { id: 5, left: 60, top: 50, size: 3, duration: 16, delay: 2.5, opacity: 0.4 },
-    { id: 6, left: 10, top: 60, size: 1.5, duration: 11, delay: 1.5, opacity: 0.2 },
-    { id: 7, left: 90, top: 75, size: 2.5, duration: 13, delay: 0.8, opacity: 0.5 },
-    { id: 8, left: 35, top: 25, size: 2, duration: 17, delay: 3.5, opacity: 0.3 },
-    { id: 9, left: 80, top: 90, size: 3, duration: 19, delay: 1.2, opacity: 0.4 },
-    { id: 10, left: 50, top: 10, size: 1.5, duration: 12, delay: 2.8, opacity: 0.2 },
-    { id: 11, left: 20, top: 45, size: 2.5, duration: 15, delay: 0.3, opacity: 0.5 },
-    { id: 12, left: 75, top: 65, size: 2, duration: 14, delay: 4, opacity: 0.3 },
-    { id: 13, left: 40, top: 80, size: 3, duration: 16, delay: 1.8, opacity: 0.4 },
-    { id: 14, left: 95, top: 40, size: 1.5, duration: 11, delay: 2.2, opacity: 0.2 },
-    { id: 15, left: 5, top: 55, size: 2.5, duration: 18, delay: 0.6, opacity: 0.5 },
-    { id: 16, left: 55, top: 35, size: 2, duration: 13, delay: 3.2, opacity: 0.3 },
-    { id: 17, left: 30, top: 95, size: 3, duration: 17, delay: 1.4, opacity: 0.4 },
-    { id: 18, left: 65, top: 5, size: 1.5, duration: 10, delay: 2.6, opacity: 0.2 },
-    { id: 19, left: 88, top: 50, size: 2.5, duration: 19, delay: 0.9, opacity: 0.5 },
-  ]
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const animationRef = useRef<number>()
+  const starsRef = useRef<Star[]>([])
 
-  const bgStyle = 'radial-gradient(ellipse at top, rgba(107, 70, 193, 0.15) 0%, transparent 50%), radial-gradient(ellipse at bottom, rgba(201, 169, 97, 0.08) 0%, transparent 50%), radial-gradient(ellipse at center, rgba(10, 6, 18, 1) 0%, rgba(10, 6, 18, 1) 100%)'
-  const vignetteStyle = 'radial-gradient(ellipse at center, transparent 40%, rgba(10, 6, 18, 0.8) 100%)'
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
 
-  const getParticleColor = (id: number): string => {
-    if (id % 3 === 0) return 'rgba(201, 169, 97, 0.6)'
-    if (id % 3 === 1) return 'rgba(159, 122, 234, 0.4)'
-    return 'rgba(160, 156, 181, 0.3)'
-  }
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const resizeCanvas = () => {
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
+      initStars()
+    }
+
+    const initStars = () => {
+      const colors = [
+        'rgba(201, 169, 97,',  // Dorado antiguo
+        'rgba(159, 122, 234,', // Púrpura místico
+        'rgba(255, 255, 255,', // Blanco
+        'rgba(160, 156, 181,', // Gris plateado
+        'rgba(220, 200, 150,', // Dorado claro
+      ]
+
+      const starCount = Math.floor((canvas.width * canvas.height) / 3000)
+      
+      starsRef.current = Array.from({ length: starCount }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2 + 0.5,
+        speed: Math.random() * 0.3 + 0.05,
+        opacity: Math.random() * 0.8 + 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        twinkleSpeed: Math.random() * 0.02 + 0.01,
+        twinkleOffset: Math.random() * Math.PI * 2,
+      }))
+    }
+
+    const drawBackground = () => {
+      const gradient = ctx.createRadialGradient(
+        canvas.width / 2,
+        canvas.height / 2,
+        0,
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width
+      )
+      gradient.addColorStop(0, '#0a0612')
+      gradient.addColorStop(0.5, '#050308')
+      gradient.addColorStop(1, '#000000')
+      
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+    }
+
+    const drawStars = (time: number) => {
+      starsRef.current.forEach((star) => {
+        const twinkle = Math.sin(time * star.twinkleSpeed + star.twinkleOffset) * 0.5 + 0.5
+        const currentOpacity = star.opacity * twinkle
+
+        ctx.beginPath()
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2)
+        ctx.fillStyle = `${star.color} ${currentOpacity})`
+        ctx.fill()
+
+        if (star.size > 1.5) {
+          ctx.beginPath()
+          ctx.arc(star.x, star.y, star.size * 2, 0, Math.PI * 2)
+          ctx.fillStyle = `${star.color} ${currentOpacity * 0.3})`
+          ctx.fill()
+        }
+
+        star.y += star.speed
+        
+        if (star.y > canvas.height) {
+          star.y = 0
+          star.x = Math.random() * canvas.width
+        }
+      })
+    }
+
+    const drawNebula = (time: number) => {
+      const nebulaCount = 3
+      
+      for (let i = 0; i < nebulaCount; i++) {
+        const x = (canvas.width * (i + 1)) / (nebulaCount + 1)
+        const y = canvas.height / 2 + Math.sin(time * 0.0005 + i) * 50
+        const radius = 200 + Math.sin(time * 0.0003 + i) * 50
+        
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius)
+        
+        if (i % 2 === 0) {
+          gradient.addColorStop(0, 'rgba(107, 70, 193, 0.03)')
+          gradient.addColorStop(0.5, 'rgba(159, 122, 234, 0.02)')
+          gradient.addColorStop(1, 'rgba(107, 70, 193, 0)')
+        } else {
+          gradient.addColorStop(0, 'rgba(201, 169, 97, 0.02)')
+          gradient.addColorStop(0.5, 'rgba(201, 169, 97, 0.01)')
+          gradient.addColorStop(1, 'rgba(201, 169, 97, 0)')
+        }
+        
+        ctx.fillStyle = gradient
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+      }
+    }
+
+    const animate = (time: number) => {
+      drawBackground()
+      drawNebula(time)
+      drawStars(time)
+      animationRef.current = requestAnimationFrame(animate)
+    }
+
+    resizeCanvas()
+    animate(0)
+
+    window.addEventListener('resize', resizeCanvas)
+
+    return () => {
+      window.removeEventListener('resize', resizeCanvas)
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current)
+      }
+    }
+  }, [])
 
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
-      <div className="absolute inset-0" style={{ background: bgStyle }} />
-      {particulas.map((p) => (
-        <div
-          key={p.id}
-          className="absolute rounded-full animate-float"
-          style={{
-            left: `${p.left}%`,
-            top: `${p.top}%`,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            background: getParticleColor(p.id),
-            boxShadow: `0 0 ${p.size * 4}px currentColor`,
-            animationDuration: `${p.duration}s`,
-            animationDelay: `${p.delay}s`,
-            opacity: p.opacity,
-            willChange: 'transform',
-          }}
-        />
-      ))}
-      <div className="absolute inset-0" style={{ background: vignetteStyle }} />
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full"
+      />
+      <div 
+        className="absolute inset-0" 
+        style={{ 
+          background: 'radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.6) 100%)' 
+        }} 
+      />
     </div>
   )
 }

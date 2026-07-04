@@ -30,11 +30,11 @@ REGLAS ABSOLUTAS:
 - Usa lenguaje arcaico pero comprensible
 - Máximo 150 palabras por respuesta
 
-Responde siempre en español.`
+Responde siempre en el mismo idioma en que el usuario te habla.`
 
 export async function POST(request: Request) {
   try {
-    const { mensaje, historial = [] } = await request.json()
+    const { mensaje, historial = [], idioma = 'es' } = await request.json()
 
     const messages = [
       { role: 'system', content: SYSTEM_PROMPT },
